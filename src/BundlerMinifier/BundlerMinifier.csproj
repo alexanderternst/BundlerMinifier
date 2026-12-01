@@ -3,7 +3,7 @@
   <Import Project="..\common.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>net48;netstandard2.0;netcoreapp3.1;net6.0;net8.0</TargetFrameworks>
+    <TargetFrameworks>net48;netstandard2.0;netcoreapp3.1;net8.0;net10.0</TargetFrameworks>
     <Title>Bundler &amp; Minifier</Title>
     <PackageId>BuildBundlerMinifier2022</PackageId>
 
@@ -24,7 +24,7 @@
     <Version>2.9.11</Version>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0' OR '$(TargetFramework)' == 'net8.0'" >
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0' OR '$(TargetFramework)' == 'net10.0'" >
 	  <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
 	  <OutputType>Exe</OutputType>
 	  <PackAsTool>true</PackAsTool>
@@ -51,8 +51,12 @@
     but before NuGet generates a nuspec. See https://github.com/NuGet/Home/issues/4704.
     -->
     <ItemGroup>
-      <_PackageFiles Include="bin\$(Configuration)\*\Newtonsoft.Json.dll;bin\$(Configuration)\*\NUglify.dll">
-        <PackagePath>tools\%(RecursiveDir)</PackagePath>
+      <_TaskDependencyFramework Include="$(TargetFrameworks)" />
+      <_TaskDependencyFramework Update="@(_TaskDependencyFramework)">
+        <PackagePath>tools\%(_TaskDependencyFramework.Identity)</PackagePath>
+      </_TaskDependencyFramework>
+      <_TaskDependency Include="@(_TaskDependencyFramework->'bin\$(Configuration)\%(Identity)\Newtonsoft.Json.dll');@(_TaskDependencyFramework->'bin\$(Configuration)\%(Identity)\NUglify.dll')" />
+      <_PackageFiles Include="@(_TaskDependency)" Condition="Exists('%(_TaskDependency.Identity)')">
         <Visible>false</Visible>
         <BuildAction>Content</BuildAction>
       </_PackageFiles>
