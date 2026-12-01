@@ -40,7 +40,7 @@
     <PackageReference Include="Microsoft.Build.Framework" Version="17.4.0" PrivateAssets="All" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.4.0" PrivateAssets="All" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="NUglify" Version="1.21.17" />
+    <PackageReference Include="NUglify" Version="1.24.1" />
   </ItemGroup>
 
   <ItemGroup>

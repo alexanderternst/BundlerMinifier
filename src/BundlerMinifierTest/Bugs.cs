@@ -76,7 +76,7 @@ namespace BundlerMinifierTest
             var jsResult = File.ReadAllText(_path);
             File.Delete(_path);
 
-            Assert.AreEqual("var funcObject2=({param1:n,param2:t=1})=>{console.log(n),console.log(t)};", jsResult);
+            Assert.AreEqual("var funcObject2=({param1:n,param2:t=1})=>{console.log(n),console.log(t);};", jsResult);
         }
 
         [TestMethod, TestCategory("Bugs")]
