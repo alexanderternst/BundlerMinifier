@@ -1,0 +1,36 @@
+name: Windows build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: microsoft/setup-msbuild@v3
+        with:
+          msbuild-architecture: x64
+      - name: Build solution and VSIX
+        run: msbuild BundlerMinifier.sln -restore -m -p:Configuration=Release -p:DeployExtension=false
+      - name: Inspect VSIX contents
+        run: |
+          $vsix = Get-ChildItem src/BundlerMinifierVsix/bin/Release -Filter *.vsix | Select-Object -First 1
+          if (-not $vsix) { throw 'The VSIX was not built.' }
+          $package = [System.IO.Compression.ZipFile]::OpenRead($vsix.FullName)
+          try {
+            foreach ($file in 'BundlerMinifier.dll', 'BundlerMinifierConsole.exe', 'Newtonsoft.Json.dll', 'NUglify.dll') {
+              if (-not $package.GetEntry($file)) { throw "Missing $file in the VSIX." }
+            }
+          } finally {
+            $package.Dispose()
+          }
+      - name: Run tests on .NET Framework and .NET 10
+        run: dotnet test src/BundlerMinifierTest/BundlerMinifierTest.csproj -c Release --no-build --no-restore

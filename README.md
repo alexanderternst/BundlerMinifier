@@ -179,11 +179,17 @@ Here's an example of what that file looks like:
 Check out the [contribution guidelines](.github/CONTRIBUTING.md)
 if you want to contribute to this project.
 
-For cloning and building this project yourself, make sure
-to install the
-[Extensibility Tools](https://visualstudiogallery.msdn.microsoft.com/ab39a092-1343-46e2-b0f1-6a3f91155aa6)
-extension for Visual Studio which enables some features
-used by this project.
+Use .NET SDK 10 or later to run the portable tests:
+
+```sh
+dotnet test src/BundlerMinifierTest/BundlerMinifierTest.csproj -f net10.0
+```
+
+To build the VSIX on Windows, use a Developer PowerShell with Visual Studio 2026 or later, the Visual Studio extension development workload, and the .NET Framework 4.8 targeting pack:
+
+```powershell
+msbuild BundlerMinifier.sln -restore -p:Configuration=Release -p:DeployExtension=false
+```
 
 ## License
 [Apache 2.0](LICENSE)
