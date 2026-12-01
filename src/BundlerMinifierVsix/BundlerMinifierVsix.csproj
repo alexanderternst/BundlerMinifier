@@ -101,15 +101,13 @@
       <Link>Resources\LICENSE</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
-    <Content Include="..\BundlerMinifier\bin\$(Configuration)\BundlerMinifier.pdb">
-      <Link>BundlerMinifier.pdb</Link>
-      <IncludeInVSIX>true</IncludeInVSIX>
-    </Content>
     <Content Include="..\BundlerMinifierConsole\bin\$(Configuration)\BundlerMinifierConsole.exe">
       <Link>BundlerMinifierConsole.exe</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
-    <Content Include="Newtonsoft.Json.dll">
+    <!-- The VSSDK suppresses Newtonsoft.Json from its automatic reference list. -->
+    <Content Include="$(PkgNewtonsoft_Json)\lib\net45\Newtonsoft.Json.dll" Condition="'$(PkgNewtonsoft_Json)' != ''">
+      <Link>Newtonsoft.Json.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
@@ -209,7 +207,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Newtonsoft.Json">
+    <PackageReference Include="Newtonsoft.Json" GeneratePathProperty="true">
       <Version>13.0.4</Version>
     </PackageReference>
     <PackageReference Include="NuGet.VisualStudio">

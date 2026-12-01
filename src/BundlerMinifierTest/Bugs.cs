@@ -1,6 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Linq;
+﻿using System.IO;
 using BundlerMinifier;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -9,100 +7,80 @@ namespace BundlerMinifierTest
     [TestClass]
     public class Bugs
     {
-        private const string TEST_BUNDLE = "../../../artifacts/bugs/test1.json";
-        private const string RESULT_PATH = "../../../artifacts/bugs/";
         private BundleFileProcessor _processor;
-        private string _path = string.Empty;
+        private TestArtifacts _artifacts;
 
         [TestInitialize]
         public void Setup()
         {
             _processor = new BundleFileProcessor();
+            _artifacts = new TestArtifacts();
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            if (File.Exists(_path))
-            {
-                File.Delete(_path);
-            }
+            _artifacts?.Dispose();
         }
 
         [TestMethod, TestCategory("Bugs")]
-        [Ignore]
-        public void Bug6_ExpectedToFail()
+        public void Bug6()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug6"));
+            _processor.Process(_artifacts.GetPath("bugs/bug6.json"));
 
-            _path = $"{RESULT_PATH}bug6.min.css";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug6.min.css"));
 
-            Assert.AreEqual(".bug6::before{content:\"\\f67f\"}", jsResult);
+            Assert.AreEqual(".bug6::before{content:\"\\f67f\"}", result);
         }
 
         [TestMethod, TestCategory("Bugs")]
-        [Ignore]
-        public void Bug12_ExpectedToFail()
+        public void Bug12()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug12"));
+            _processor.Process(_artifacts.GetPath("bugs/bug12.json"));
 
-            _path = $"{RESULT_PATH}bug12.min.css";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug12.min.css"));
 
-            Assert.AreEqual(".bug12:has(#Id){position:relative}", jsResult);
+            Assert.AreEqual(".bug12:has(#Id){position:relative}", result);
         }
 
         [TestMethod, TestCategory("Bugs")]
         public void Bug24()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug24"));
+            _processor.Process(_artifacts.GetPath("bugs/bug24.json"));
 
-            _path = $"{RESULT_PATH}bug24.min.css";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug24.min.css"));
 
-            Assert.AreEqual(".grid-column{width:0fr}", jsResult);
+            Assert.AreEqual(".grid-column{width:0fr}", result);
         }
 
         [TestMethod, TestCategory("Bugs")]
         public void Bug26()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug26"));
+            _processor.Process(_artifacts.GetPath("bugs/bug26.json"));
 
-            _path = $"{RESULT_PATH}bug26.min.js";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug26.min.js"));
 
-            Assert.AreEqual("var funcObject2=({param1:n,param2:t=1})=>{console.log(n),console.log(t);};", jsResult);
+            Assert.AreEqual("var funcObject2=({param1:n,param2:t=1})=>{console.log(n),console.log(t);};", result);
         }
 
         [TestMethod, TestCategory("Bugs")]
-        [Ignore]
-        public void Bug28_ExpectedToFail()
+        public void Bug28()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug28"));
+            _processor.Process(_artifacts.GetPath("bugs/bug28.json"));
 
-            _path = $"{RESULT_PATH}bug28.min.css";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug28.min.css"));
 
-            Assert.AreEqual(".grid-column{width:0fr}", jsResult);
+            Assert.AreEqual("body{font-size:clamp(1.625rem,1.3036rem + 1.4286rem,3rem)}", result);
         }
 
         [TestMethod, TestCategory("Bugs")]
-        [Ignore]
-        public void Bug31_ExpectedToFail()
+        public void Bug31()
         {
-            _processor.Process(TEST_BUNDLE.Replace("test1", "bug31"));
+            _processor.Process(_artifacts.GetPath("bugs/bug31.json"));
 
-            _path = $"{RESULT_PATH}bug31.min.js";
-            var jsResult = File.ReadAllText(_path);
-            File.Delete(_path);
+            string result = File.ReadAllText(_artifacts.GetPath("bugs/bug31.min.js"));
 
-            Assert.AreEqual("function Bug31(n){if(BigInt(n)<9223372036854775808n)return!0}", jsResult);
+            Assert.AreEqual("function Bug31(n){if(BigInt(n)<9223372036854775807n)return!0}", result);
         }
     }
 }

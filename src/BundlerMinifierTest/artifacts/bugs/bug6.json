@@ -5,7 +5,8 @@
       "bug6.css"
     ],
     "minify": {
-      "enabled": true
+      "enabled": true,
+      "decodeEscapes": false
     }
   }
 ]

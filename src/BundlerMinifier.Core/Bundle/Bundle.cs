@@ -117,7 +117,12 @@ namespace BundlerMinifier
                         DirectoryInfo dir = new DirectoryInfo(fullPath);
                         SearchOption search = SearchOption.TopDirectoryOnly;
                         var dirFiles = dir.GetFiles("*" + Path.GetExtension(OutputFileName), search);
-                        var collected = dirFiles.Select(f => f.FullName).Where(f => !files.Contains(f)).ToList();
+                        var output = Path.GetFullPath(GetAbsoluteOutputFile());
+                        var outputMin = BundleMinifier.GetMinFileName(output);
+                        var collected = dirFiles.Select(f => f.FullName)
+                            .Where(f => f != output && f != outputMin && !files.Contains(f))
+                            .OrderBy(f => f)
+                            .ToList();
 
                         if (notifyOnPatternMiss && collected.Count == 0)
                         {

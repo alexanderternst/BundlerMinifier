@@ -99,12 +99,12 @@ namespace BundlerMinifier
         private bool ProcessBundle(string baseFolder, Bundle bundle)
         {
             OnProcessing(bundle, baseFolder);
-            var inputs = bundle.GetAbsoluteInputFiles();
+            var inputs = bundle.GetAbsoluteInputFiles(true);
             bool changed = false;
 
-            if (bundle.GetAbsoluteInputFiles(true).Count > 1 || bundle.InputFiles.FirstOrDefault() != bundle.OutputFileName)
+            if (inputs.Count > 1 || bundle.InputFiles.FirstOrDefault() != bundle.OutputFileName)
             {
-                BundleHandler.ProcessBundle(baseFolder, bundle);
+                BundleHandler.ProcessBundle(baseFolder, bundle, inputs);
 
                 if (!bundle.IsMinificationEnabled || !bundle.OutputIsMinFile)
                 {

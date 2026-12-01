@@ -81,9 +81,13 @@ namespace BundlerMinifier
 
         public static void ProcessBundle(string baseFolder, Bundle bundle)
         {
+            ProcessBundle(baseFolder, bundle, bundle.GetAbsoluteInputFiles());
+        }
+
+        internal static void ProcessBundle(string baseFolder, Bundle bundle, IReadOnlyList<string> inputFiles)
+        {
             DateTime mostRecentWrite = default(DateTime);
             StringBuilder sb = new StringBuilder();
-            List<string> inputFiles = bundle.GetAbsoluteInputFiles();
 
             for (int i = 0; i < inputFiles.Count; i++)
             {

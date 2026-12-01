@@ -20,6 +20,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackTaskDependencies</TargetsForTfmSpecificContentInPackage>
     <Authors>Mads Kristensen, Jason Moore</Authors>
     <Version>2.9.11</Version>
   </PropertyGroup>
@@ -34,6 +35,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Build.Framework" Version="17.4.0" PrivateAssets="All" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.4.0" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.IO.Redist" Version="6.0.1" PrivateAssets="All" Condition="'$(TargetFramework)' == 'net48'" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="NUglify" Version="1.24.1" />
   </ItemGroup>
@@ -45,21 +47,9 @@
     <Content Include="build\*.targets" PackagePath="build\" />
   </ItemGroup>
 
-  <Target Name="PackTaskDependencies" BeforeTargets="GenerateNuspec">
-    <!--
-    The include needs to happen after output has been copied to build output folder
-    but before NuGet generates a nuspec. See https://github.com/NuGet/Home/issues/4704.
-    -->
+  <Target Name="PackTaskDependencies">
     <ItemGroup>
-      <_TaskDependencyFramework Include="$(TargetFrameworks)" />
-      <_TaskDependencyFramework Update="@(_TaskDependencyFramework)">
-        <PackagePath>tools\%(_TaskDependencyFramework.Identity)</PackagePath>
-      </_TaskDependencyFramework>
-      <_TaskDependency Include="@(_TaskDependencyFramework->'bin\$(Configuration)\%(Identity)\Newtonsoft.Json.dll');@(_TaskDependencyFramework->'bin\$(Configuration)\%(Identity)\NUglify.dll')" />
-      <_PackageFiles Include="@(_TaskDependency)" Condition="Exists('%(_TaskDependency.Identity)')">
-        <Visible>false</Visible>
-        <BuildAction>Content</BuildAction>
-      </_PackageFiles>
+      <TfmSpecificPackageFile Include="$(TargetDir)Newtonsoft.Json.dll;$(TargetDir)NUglify.dll" PackagePath="tools/$(TargetFramework)/" />
     </ItemGroup>
   </Target>
 

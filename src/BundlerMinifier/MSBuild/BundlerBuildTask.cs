@@ -35,14 +35,26 @@ namespace BundlerMinifier
             BundleFileProcessor processor = new BundleFileProcessor();
             processor.Processing += (s, e) => { RemoveReadonlyFlagFromFile(e.Bundle.GetAbsoluteOutputFile()); };
             processor.AfterBundling += Processor_AfterProcess;
-            BundleMinifier.BeforeWritingMinFile += (s, e) => { RemoveReadonlyFlagFromFile(e.ResultFile); };
             processor.BeforeWritingSourceMap += (s, e) => { RemoveReadonlyFlagFromFile(e.ResultFile); };
             processor.AfterWritingSourceMap += Processor_AfterWritingSourceMap;
-            BundleMinifier.ErrorMinifyingFile += BundleMinifier_ErrorMinifyingFile;
-            BundleMinifier.AfterWritingMinFile += FileMinifier_AfterWritingMinFile;
             processor.MinificationSkipped += (s, e) => { Log.LogMessage(MessageImportance.Normal, "Bundler: No changes, skipping minification of " + e.OutputFileName); };
 
-            processor.Process(configFile.FullName);
+            _isSuccessful = true;
+            EventHandler<MinifyFileEventArgs> beforeMinify = (s, e) => { RemoveReadonlyFlagFromFile(e.ResultFile); };
+            BundleMinifier.BeforeWritingMinFile += beforeMinify;
+            BundleMinifier.ErrorMinifyingFile += BundleMinifier_ErrorMinifyingFile;
+            BundleMinifier.AfterWritingMinFile += FileMinifier_AfterWritingMinFile;
+
+            try
+            {
+                processor.Process(configFile.FullName);
+            }
+            finally
+            {
+                BundleMinifier.BeforeWritingMinFile -= beforeMinify;
+                BundleMinifier.ErrorMinifyingFile -= BundleMinifier_ErrorMinifyingFile;
+                BundleMinifier.AfterWritingMinFile -= FileMinifier_AfterWritingMinFile;
+            }
 
             Log.LogMessage(MessageImportance.High, "Bundler: Done processing " + configFile.Name);
 
@@ -66,7 +78,7 @@ namespace BundlerMinifier
 
             foreach (var error in e.Result.Errors)
             {
-                Log.LogError("Bundler & Minifier", "0", "", error.FileName, error.LineNumber, error.ColumnNumber, error.LineNumber, error.ColumnNumber, error.Message, null); ;
+                Log.LogError("Bundler & Minifier", "0", "", error.FileName, error.LineNumber, error.ColumnNumber, error.LineNumber, error.ColumnNumber, error.Message, null);
             }
         }
 
