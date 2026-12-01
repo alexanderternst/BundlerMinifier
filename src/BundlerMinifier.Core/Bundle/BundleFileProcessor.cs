@@ -100,9 +100,10 @@ namespace BundlerMinifier
         {
             OnProcessing(bundle, baseFolder);
             var inputs = bundle.GetAbsoluteInputFiles(true);
+            bool shouldBundle = inputs.Count > 1 || bundle.InputFiles.FirstOrDefault() != bundle.OutputFileName;
             bool changed = false;
 
-            if (inputs.Count > 1 || bundle.InputFiles.FirstOrDefault() != bundle.OutputFileName)
+            if (shouldBundle)
             {
                 BundleHandler.ProcessBundle(baseFolder, bundle, inputs);
 
@@ -125,24 +126,35 @@ namespace BundlerMinifier
             }
 
             MinificationResult minResult = null;
-            var minFile = BundleMinifier.GetMinFileName(bundle.GetAbsoluteOutputFile());
+            string bundleFile = bundle.GetAbsoluteOutputFile();
+            string minFile = BundleMinifier.GetMinFileName(bundleFile);
+            string mapFile = minFile + ".map";
             if (bundle.IsMinificationEnabled)
             {
-                var outputWriteTime = File.GetLastWriteTimeUtc(minFile);
-                var minifyChanged = bundle.MostRecentWrite >= outputWriteTime;
+                DateTime outputWriteTime = File.GetLastWriteTimeUtc(minFile);
+                bool needsMinification = changed || bundle.MostRecentWrite >= outputWriteTime;
 
-                if (minifyChanged)
+                if (!needsMinification && shouldBundle)
+                {
+                    needsMinification = File.GetLastWriteTimeUtc(bundle.FileName) > outputWriteTime
+                        || (!bundle.OutputIsMinFile && File.GetLastWriteTimeUtc(bundleFile) > outputWriteTime)
+                        || (bundle.SourceMap && Path.GetExtension(bundleFile).Equals(".js", StringComparison.OrdinalIgnoreCase)
+                            && !File.Exists(mapFile));
+                }
+
+                if (needsMinification)
                 {
                     minResult = BundleMinifier.MinifyBundle(bundle);
+                    if (minResult.HasErrors)
+                        return changed;
 
-                    // If no change is detected, then the minFile is not modified, so we need to update the write time manually
+                    // Identical output still represents a successful minification of the current inputs.
                     if (!minResult.Changed && File.Exists(minFile))
                         File.SetLastWriteTimeUtc(minFile, DateTime.UtcNow);
                     changed |= minResult.Changed;
 
                     if (bundle.SourceMap && !string.IsNullOrEmpty(minResult.SourceMap))
                     {
-                        string mapFile = minFile + ".map";
                         bool smChanges = FileHelpers.HasFileContentChanged(mapFile, minResult.SourceMap);
 
                         if (smChanges)
@@ -162,11 +174,10 @@ namespace BundlerMinifier
 
             if (bundle.IsGzipEnabled)
             {
-                var fileToGzip = bundle.IsMinificationEnabled ?
-                    minFile : bundle.GetAbsoluteOutputFile();
+                string fileToGzip = bundle.IsMinificationEnabled ? minFile : bundleFile;
 
                 if (minResult == null)
-                    BundleMinifier.GzipFile(fileToGzip, bundle, false, File.ReadAllText(fileToGzip));
+                    BundleMinifier.GzipFile(fileToGzip, bundle);
                 else
                     BundleMinifier.GzipFile(fileToGzip, bundle, minResult.Changed, minResult.MinifiedContent);
             }

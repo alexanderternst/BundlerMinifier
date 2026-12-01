@@ -129,8 +129,18 @@ namespace BundlerMinifier
             }
         }
 
-        [SuppressMessage("Microsoft.Usage", "CA2202:Do not dispose objects multiple times")]
         public static void GzipFile(string sourceFile, Bundle bundle, bool minificationChanged, string minifiedContent)
+        {
+            WriteGzipFile(sourceFile, bundle, minificationChanged, () => minifiedContent ?? bundle.Output);
+        }
+
+        internal static void GzipFile(string sourceFile, Bundle bundle)
+        {
+            WriteGzipFile(sourceFile, bundle, false, () => File.ReadAllText(sourceFile));
+        }
+
+        [SuppressMessage("Microsoft.Usage", "CA2202:Do not dispose objects multiple times")]
+        private static void WriteGzipFile(string sourceFile, Bundle bundle, bool minificationChanged, Func<string> readContent)
         {
             var gzipFile = sourceFile + ".gz";
             var containsChanges = minificationChanged || File.GetLastWriteTimeUtc(gzipFile) < File.GetLastWriteTimeUtc(sourceFile);
@@ -139,7 +149,7 @@ namespace BundlerMinifier
             
             if (containsChanges)
             {
-                byte[] buffer = Encoding.UTF8.GetBytes(minifiedContent ?? bundle.Output);
+                byte[] buffer = Encoding.UTF8.GetBytes(readContent());
 
                 using (var fileStream = File.Create(gzipFile))
                 using (var gzipStream = new GZipStream(fileStream, CompressionLevel.Optimal))

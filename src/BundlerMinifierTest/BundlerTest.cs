@@ -256,6 +256,131 @@ namespace BundlerMinifierTest
         }
 
         [TestMethod]
+        public void MinifiesAgainAfterReorderingInputsInTheConfig()
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string output = _artifacts.GetPath("generated.min.js");
+            var bundle = new Bundle { OutputFileName = "generated.min.js" };
+            bundle.InputFiles.AddRange(new[] { "file1.js", "file2.js" });
+            BundleHandler.AddBundle(config, bundle);
+            _processor.Process(config);
+
+            DateTime now = DateTime.UtcNow;
+            File.SetLastWriteTimeUtc(_artifacts.GetPath("file1.js"), now.AddHours(-2));
+            File.SetLastWriteTimeUtc(_artifacts.GetPath("file2.js"), now.AddHours(-2));
+            File.SetLastWriteTimeUtc(output, now.AddHours(-1));
+            bundle.InputFiles.Reverse();
+            BundleHandler.AddBundle(config, bundle);
+
+            Assert.IsTrue(_processor.Process(config));
+            Assert.AreEqual("var file2=2,file1=1;", File.ReadAllText(output));
+        }
+
+        [TestMethod]
+        public void MinifiesAgainWhenBundleContentChangesWithAnOlderTimestamp()
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string source = _artifacts.GetPath("file1.js");
+            string output = _artifacts.GetPath("generated.min.js");
+            var bundle = new Bundle { OutputFileName = "generated.js" };
+            bundle.InputFiles.Add("file1.js");
+            BundleHandler.AddBundle(config, bundle);
+            _processor.Process(config);
+
+            DateTime now = DateTime.UtcNow;
+            File.WriteAllText(source, "var file1 = 42;");
+            File.SetLastWriteTimeUtc(source, now.AddHours(-2));
+            File.SetLastWriteTimeUtc(config, now.AddHours(-2));
+            File.SetLastWriteTimeUtc(output, now.AddHours(-1));
+
+            Assert.IsTrue(_processor.Process(config));
+            Assert.AreEqual("var file1=42;", File.ReadAllText(output));
+        }
+
+        [TestMethod]
+        public void RegeneratesMissingJavaScriptSourceMap()
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string output = _artifacts.GetPath("generated.min.js");
+            var bundle = new Bundle { OutputFileName = "generated.min.js", SourceMap = true };
+            bundle.InputFiles.Add("file1.js");
+            BundleHandler.AddBundle(config, bundle);
+            _processor.Process(config);
+
+            DateTime now = DateTime.UtcNow;
+            File.SetLastWriteTimeUtc(_artifacts.GetPath("file1.js"), now.AddHours(-2));
+            File.SetLastWriteTimeUtc(config, now.AddHours(-2));
+            File.SetLastWriteTimeUtc(output, now.AddHours(-1));
+            File.Delete(output + ".map");
+
+            Assert.IsTrue(_processor.Process(config));
+            StringAssert.Contains(File.ReadAllText(output + ".map"), "file1.js");
+        }
+
+        [TestMethod]
+        public void FailedMinificationLeavesTheLastSuccessfulOutputStale()
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string source = _artifacts.GetPath("file1.css");
+            string output = _artifacts.GetPath("generated.min.css");
+            var bundle = new Bundle { OutputFileName = "generated.min.css" };
+            bundle.InputFiles.Add("file1.css");
+            BundleHandler.AddBundle(config, bundle);
+            _processor.Process(config);
+            string successfulContent = File.ReadAllText(output);
+
+            DateTime now = DateTime.UtcNow;
+            File.SetLastWriteTimeUtc(output, now.AddHours(-2));
+            DateTime successfulWriteTime = File.GetLastWriteTimeUtc(output);
+            File.Copy(_artifacts.GetPath("error.css"), source, overwrite: true);
+            File.SetLastWriteTimeUtc(source, now.AddHours(-1));
+
+            int errors = 0;
+            EventHandler<MinifyFileEventArgs> onError = (sender, args) =>
+            {
+                if (args.Result.FileName == output)
+                    errors++;
+            };
+            BundleMinifier.ErrorMinifyingFile += onError;
+            try
+            {
+                _processor.Process(config);
+                _processor.Process(config);
+            }
+            finally
+            {
+                BundleMinifier.ErrorMinifyingFile -= onError;
+            }
+
+            Assert.AreEqual(2, errors);
+            Assert.AreEqual(successfulContent, File.ReadAllText(output));
+            Assert.AreEqual(successfulWriteTime, File.GetLastWriteTimeUtc(output));
+        }
+
+        [TestMethod]
+        public void UpToDateGzipSkipsReadingTheMinifiedFile()
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string output = _artifacts.GetPath("generated.min.js");
+            var bundle = new Bundle { OutputFileName = "generated.min.js" };
+            bundle.InputFiles.Add("file1.js");
+            bundle.Minify["gzip"] = true;
+            BundleHandler.AddBundle(config, bundle);
+            _processor.Process(config);
+
+            DateTime now = DateTime.UtcNow;
+            File.SetLastWriteTimeUtc(_artifacts.GetPath("file1.js"), now.AddHours(-2));
+            File.SetLastWriteTimeUtc(config, now.AddHours(-2));
+            File.SetLastWriteTimeUtc(output, now.AddHours(-1));
+            File.SetLastWriteTimeUtc(output + ".gz", now);
+
+            using (File.Open(output, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                Assert.IsFalse(_processor.Process(config));
+            }
+        }
+
+        [TestMethod]
         public void SupportNewSyntax()
         {
             _processor.Process(_artifacts.GetPath("test8.json"));
