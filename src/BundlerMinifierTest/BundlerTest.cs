@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using BundlerMinifier;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -122,6 +123,61 @@ namespace BundlerMinifierTest
         }
 
         [TestMethod]
+        public void CleanRemovesGzipOutputWhenMinificationIsDisabled()
+        {
+            string config = _artifacts.GetPath("test3.json");
+            string gzip = _artifacts.GetPath("foo.js.gz");
+
+            _processor.Process(config);
+            Assert.IsTrue(File.Exists(gzip));
+
+            _processor.Clean(config);
+            Assert.IsFalse(File.Exists(gzip));
+        }
+
+        [TestMethod]
+        [DataRow("source.min.js")]
+        [DataRow("source.js")]
+        public void CleanPreservesAnExplicitMinifiedInput(string output)
+        {
+            string config = _artifacts.GetPath("generated.json");
+            string input = _artifacts.GetPath("source.min.js");
+            const string content = "var source=1;";
+            File.WriteAllText(input, content);
+            File.WriteAllText(input + ".map", "generated map");
+
+            var bundle = new Bundle { OutputFileName = output };
+            bundle.InputFiles.Add("./source.min.js");
+            BundleHandler.AddBundle(config, bundle);
+
+            _processor.Clean(config);
+            Assert.IsTrue(File.Exists(input));
+            Assert.AreEqual(content, File.ReadAllText(input));
+            Assert.IsFalse(File.Exists(input + ".map"));
+        }
+
+        [TestMethod]
+        public void GzipTruncatesThePreviousOutput()
+        {
+            string source = _artifacts.GetPath("file1.js");
+            string gzip = source + ".gz";
+            var bundle = new Bundle();
+            const string content = "var shortValue=1;";
+
+            BundleMinifier.GzipFile(source, bundle, true, string.Join(",", Enumerable.Range(0, 1500)));
+            long originalLength = new FileInfo(gzip).Length;
+            BundleMinifier.GzipFile(source, bundle, true, content);
+
+            Assert.IsTrue(new FileInfo(gzip).Length < originalLength);
+            using (var stream = File.OpenRead(gzip))
+            using (var decompressor = new GZipStream(stream, CompressionMode.Decompress))
+            using (var reader = new StreamReader(decompressor))
+            {
+                Assert.AreEqual(content, reader.ReadToEnd());
+            }
+        }
+
+        [TestMethod]
         public void ProcessWithDirectory()
         {
             _processor.Process(_artifacts.GetPath("test2.json"));
@@ -132,11 +188,13 @@ namespace BundlerMinifierTest
         }
 
         [TestMethod]
-        public void DirectoryInputExcludesItsOwnOutput()
+        [DataRow("test2", "test2/bundle.js")]
+        [DataRow("test2/*.js", "test2/./bundle.js")]
+        public void ExpandedInputExcludesItsOwnOutput(string input, string output)
         {
             string config = _artifacts.GetPath("generated.json");
-            var bundle = new Bundle { OutputFileName = "test2/bundle.js" };
-            bundle.InputFiles.Add("test2");
+            var bundle = new Bundle { OutputFileName = output };
+            bundle.InputFiles.Add(input);
             BundleHandler.AddBundle(config, bundle);
 
             Assert.IsTrue(_processor.Process(config));

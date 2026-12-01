@@ -141,7 +141,7 @@ namespace BundlerMinifier
             {
                 byte[] buffer = Encoding.UTF8.GetBytes(minifiedContent ?? bundle.Output);
 
-                using (var fileStream = File.OpenWrite(gzipFile))
+                using (var fileStream = File.Create(gzipFile))
                 using (var gzipStream = new GZipStream(fileStream, CompressionLevel.Optimal))
                 {
                     gzipStream.Write(buffer, 0, buffer.Length);

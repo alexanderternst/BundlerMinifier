@@ -92,7 +92,7 @@ namespace BundlerMinifier
                     if (last > -1)
                         relative = inputFile.Substring(0, last + 1);
 
-                    var output = GetAbsoluteOutputFile();
+                    var output = Path.GetFullPath(GetAbsoluteOutputFile());
                     var outputMin = BundleMinifier.GetMinFileName(output);
 
                     string searchDir = new FileInfo(Path.Combine(folder, relative).NormalizePath()).FullName;

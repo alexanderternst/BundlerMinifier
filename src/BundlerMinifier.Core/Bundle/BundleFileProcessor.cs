@@ -174,44 +174,32 @@ namespace BundlerMinifier
             return changed;
         }
 
-        private void CleanBundle(string baseFolder, Bundle bundle)
+        private static void CleanBundle(string baseFolder, Bundle bundle)
         {
-            string outputFile = bundle.GetAbsoluteOutputFile();
             baseFolder = baseFolder.DemandTrailingPathSeparatorChar();
-            if (!bundle.GetAbsoluteInputFiles().Contains(outputFile, StringComparer.OrdinalIgnoreCase))
+            foreach (string file in GetOutputFilesToClean(bundle))
             {
-                if (File.Exists(outputFile))
+                if (File.Exists(file))
                 {
-                    FileHelpers.RemoveReadonlyFlagFromFile(outputFile);
-                    File.Delete(outputFile);
-                    Console.WriteLine($"Deleted {FileHelpers.MakeRelative(baseFolder, outputFile).Cyan().Bright()}");
+                    FileHelpers.RemoveReadonlyFlagFromFile(file);
+                    File.Delete(file);
+                    Console.WriteLine($"Deleted {FileHelpers.MakeRelative(baseFolder, file).Cyan().Bright()}");
                 }
             }
+        }
 
-            string minFile = BundleMinifier.GetMinFileName(bundle.GetAbsoluteOutputFile());
-            string mapFile = minFile + ".map";
-            string gzFile = minFile + ".gz";
+        internal static IEnumerable<string> GetOutputFilesToClean(Bundle bundle)
+        {
+            var comparer = StringComparer.OrdinalIgnoreCase;
+            var inputs = new HashSet<string>(bundle.GetAbsoluteInputFiles().Select(Path.GetFullPath), comparer);
+            string outputFile = Path.GetFullPath(bundle.GetAbsoluteOutputFile());
+            string minFile = BundleMinifier.GetMinFileName(outputFile);
+            var outputs = new List<string> { outputFile, minFile, minFile + ".map", minFile + ".gz" };
 
-            if (File.Exists(minFile))
-            {
-                FileHelpers.RemoveReadonlyFlagFromFile(minFile);
-                File.Delete(minFile);
-                Console.WriteLine($"Deleted {FileHelpers.MakeRelative(baseFolder, minFile).Cyan().Bright()}");
-            }
+            if (!bundle.IsMinificationEnabled && bundle.IsGzipEnabled)
+                outputs.Add(outputFile + ".gz");
 
-            if (File.Exists(mapFile))
-            {
-                FileHelpers.RemoveReadonlyFlagFromFile(mapFile);
-                File.Delete(mapFile);
-                Console.WriteLine($"Deleted {mapFile.Cyan().Bright()}");
-            }
-
-            if (File.Exists(gzFile))
-            {
-                FileHelpers.RemoveReadonlyFlagFromFile(gzFile);
-                File.Delete(gzFile);
-                Console.WriteLine($"Deleted {gzFile.Cyan().Bright()}");
-            }
+            return outputs.Distinct(comparer).Where(file => !inputs.Contains(file));
         }
 
         public event EventHandler<BundleFileEventArgs> Processing;

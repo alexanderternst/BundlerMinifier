@@ -27,19 +27,8 @@ namespace BundlerMinifier
             {
                 foreach (Bundle bundle in bundles)
                 {
-                    var outputFile = bundle.GetAbsoluteOutputFile();
-                    var inputFiles = bundle.GetAbsoluteInputFiles();
-
-                    var minFile = BundleMinifier.GetMinFileName(outputFile);
-                    var mapFile = minFile + ".map";
-                    var gzipFile = minFile + ".gz";
-
-                    if (!inputFiles.Contains(outputFile))
-                        Deletefile(outputFile);
-
-                    Deletefile(minFile);
-                    Deletefile(mapFile);
-                    Deletefile(gzipFile);
+                    foreach (string file in BundleFileProcessor.GetOutputFilesToClean(bundle))
+                        DeleteFile(file);
                 }
 
                 Log.LogMessage(MessageImportance.High, "Bundler: Done cleaning output file from " + configFile.Name);
@@ -51,7 +40,7 @@ namespace BundlerMinifier
             return false;
         }
 
-        private void Deletefile(string file)
+        private void DeleteFile(string file)
         {
             try
             {
