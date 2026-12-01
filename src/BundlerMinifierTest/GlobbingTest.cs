@@ -34,10 +34,10 @@ namespace BundlerMinifierTest
             _processor.Process("../../../artifacts/globbingOneFolder.json");
 
             string out1 = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out1.js").FullName);
-            Assert.AreEqual(out1, "var a = 1;");
+            Assert.AreEqual("var a = 1;", out1);
 
             string out1Min = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out1.min.js").FullName);
-            Assert.AreEqual(out1Min, "var a=1;");
+            Assert.AreEqual("var a=1;", out1Min);
         }
 
         [TestMethod, TestCategory("Globbing")]
@@ -46,10 +46,10 @@ namespace BundlerMinifierTest
             _processor.Process("../../../artifacts/globbingSubFolders.json");
 
             string out2 = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out2.js").FullName);
-            Assert.AreEqual(out2, "var a = 1;\r\nvar b = 2;");
+            Assert.AreEqual("var a = 1;\r\nvar b = 2;", out2);
 
             string out2Min = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out2.min.js").FullName);
-            Assert.AreEqual(out2Min, "var a=1,b=2;");
+            Assert.AreEqual("var a=1,b=2;", out2Min);
         }
 
         [TestMethod, TestCategory("Globbing")]
@@ -59,10 +59,10 @@ namespace BundlerMinifierTest
             _processor.Process("../../../artifacts/globbingSubFolders.json");
 
             string out2 = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out2.js").FullName);
-            Assert.AreEqual(out2, "var a = 1;\r\nvar b = 2;");
+            Assert.AreEqual("var a = 1;\r\nvar b = 2;", out2);
 
             string out2Min = File.ReadAllText(new FileInfo("../../../artifacts/globbing/out2.min.js").FullName);
-            Assert.AreEqual(out2Min, "var a=1,b=2;");
+            Assert.AreEqual("var a=1,b=2;", out2Min);
         }
 
     }
